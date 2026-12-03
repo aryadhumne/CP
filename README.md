@@ -1,111 +1,139 @@
-# Ultimate Game Console
+# 🎮 Ultimate Game Console
 
-A C++ terminal-based multi-game engine. All games run directly in the console - no external libraries or CMake required.
+A terminal-based **multi-game engine written in C++**, built as the course project for **DS2005 – Object Oriented Programming** (CSE Data Science, VIT Pune).
 
-## Games
+One login, 15 games, and persistent per-player scores, using only the C++ standard library and the Windows Console API.
 
-1. Tic Tac Toe (vs Bot or Multiplayer)
-2. Rock Paper Scissors
-3. Hangman
-4. Card Guessing Game
-5. Word Scramble
-6. Tetris
-7. Flappy Bird
-8. Snake
-9. Pong
+---
 
-## Project Structure
+## ✨ Features
+
+- 🔐 **Login & registration** – accounts stored in a local text file
+- 💾 **Persistent scores** – each player's latest score per game is saved automatically
+- 🧩 **Modular design** – every game is its own class with a header (`include/`) and implementation (`src/`)
+- 🕹️ **15 games** – from turn-based puzzles to real-time arcade classics
+
+## 🎲 Games
+
+| # | Game | Type | Mode |
+|---|------|------|------|
+| 1 | Tic Tac Toe | Turn-based | vs Bot / 2-Player |
+| 2 | Rock Paper Scissors | Turn-based | vs Computer |
+| 3 | Hangman | Word | Single player |
+| 4 | Card Guessing | Luck | Single player |
+| 5 | Word Scramble | Word | Single player |
+| 6 | Tetris | Real-time | Single player |
+| 7 | Flappy Bird | Real-time | Single player |
+| 8 | Snake | Real-time | Single player |
+| 9 | Pong | Real-time | 2-Player |
+| 10 | Breakout | Real-time | Single player |
+| 11 | Doodle Jump | Real-time | Single player |
+| 12 | Space Invaders | Real-time | Single player |
+| 13 | Othello | Turn-based | vs Computer |
+| 14 | 2048 | Puzzle | Single player |
+| 15 | Sudoku | Puzzle | Easy / Medium / Hard |
+
+---
+
+## 🧠 OOP Concepts Demonstrated
+
+| Concept | Example |
+|---|---|
+| Classes, objects & encapsulation | Every game keeps its board and score `private`, exposes `play()` |
+| Constructors & destructors | `FlappyBird` restores the console buffer in its destructor |
+| Function overloading | `tic_tac_toe::play(char)` (multiplayer) vs `play()` (bot) |
+| Static members | `Auth::readAllLines()`, `static const int SIZE` in Othello / 2048 |
+| Friend class | `Tetromino` grants `Tetris` access to its private shapes |
+| Multiple inheritance | `r_p_s : public Rock, Paper, Scissor` |
+| Composition | `Tetris` contains an array of 5 `Tetromino` objects |
+| STL | `vector`, `pair`, `string`, `stringstream` |
+| File handling | `ifstream` / `ofstream` with `ios::app` and `ios::trunc` on `auth.txt` |
+| Recursion | Backtracking solver in Sudoku |
+
+---
+
+## 📁 Project Structure
 
 ```
-oops/
-|-- main.cpp              <- Entry point
-|-- include/              <- Header files (.h)
-|   |-- Auth.h
-|   |-- Flappy_Bird.h
-|   |-- Tetris.h
-|   |-- tic_tac_toe.h
-|   |-- hangman.h
-|   |-- r_p_s.h
-|   |-- scramble.h
-|   |-- cardGuessing.h
-|   |-- snake.h
-|   `-- pong.h
-|-- src/                  <- Source files (.cpp)
-|   |-- Auth.cpp
-|   |-- Flappy_Bird.cpp
-|   |-- Tetris.cpp
-|   |-- Tetromino.cpp
-|   |-- tic_tac_toe.cpp
-|   |-- hangman.cpp
-|   |-- r_p_s.cpp
-|   |-- scramble.cpp
-|   |-- cardGuessing.cpp
-|   |-- snake.cpp
-|   `-- pong.cpp
-|-- auth.txt              <- User data (auto-created)
-`-- README.md
+CP/
+├── main.cpp            # Entry point – login, menu, score saving
+├── include/            # Class declarations
+│   ├── Auth.h
+│   ├── tic_tac_toe.h   r_p_s.h   hangman.h   cardGuessing.h   scramble.h
+│   ├── Tetris.h        Flappy_Bird.h   snake.h   pong.h
+│   ├── Breakout.h      DoodleJump.h    SpaceInvaders.h
+│   └── Othello.h       Game2048.h      Sudoku.h
+├── src/                # Class implementations (one .cpp per game + Tetromino.cpp)
+├── auth.txt            # User data (must exist before first run)
+└── README.md
 ```
 
-## Requirements
+---
 
-- g++ compiler (MinGW on Windows / GCC on Linux/Mac)
-- C++17 or later
+## ⚙️ Requirements
 
-## Build & Run
+- **g++** with C++17 support (MinGW-w64 on Windows)
+- **Windows** is required for the real-time games (Tetris, Flappy Bird, Snake, Pong, Breakout, Doodle Jump, Space Invaders), which use `windows.h` / `conio.h`
 
-### Windows (Command Prompt or PowerShell)
+## 🚀 Build & Run
 
-**Compile:**
+**1. Create an empty data file (first time only):**
 ```
-g++ -Iinclude main.cpp src/Auth.cpp src/Flappy_Bird.cpp src/Tetris.cpp src/Tetromino.cpp src/tic_tac_toe.cpp src/hangman.cpp src/r_p_s.cpp src/scramble.cpp src/cardGuessing.cpp src/snake.cpp src/pong.cpp -o main.exe
+type nul > auth.txt        # Windows CMD
 ```
 
-**Run:**
+**2. Compile:**
+```
+g++ -std=c++17 -Iinclude main.cpp src/*.cpp -o main.exe
+```
+> In plain CMD, which doesn't expand `src/*.cpp`, use PowerShell or Git Bash, or list the files manually.
+
+**3. Run:**
 ```
 main.exe
 ```
 
-### Linux / Mac
+---
 
-**Compile:**
+## 🎮 Controls
+
+| Game | Controls |
+|---|---|
+| Pong | `W`/`S` – Player 1 · `↑`/`↓` – Player 2 · first to 5 wins |
+| Snake | Arrow keys |
+| Flappy Bird | `SPACE` to flap |
+| Tetris | `←`/`→` move · `↓` soft drop · `SPACE` rotate |
+| Tic Tac Toe | Enter position `1–9` |
+| Others | Follow on-screen prompts |
+
+`ESC` exits any real-time game. Quitting a game returns `-1`, and no score is saved.
+
+---
+
+## 💾 Data Format
+
+Each line of `auth.txt` stores one user:
 ```
-g++ -Iinclude main.cpp src/Auth.cpp src/Flappy_Bird.cpp src/Tetris.cpp src/Tetromino.cpp src/tic_tac_toe.cpp src/hangman.cpp src/r_p_s.cpp src/scramble.cpp src/cardGuessing.cpp src/snake.cpp src/pong.cpp -o main
+username|password|Game:score,Game:score,...
 ```
+Playing a game again replaces that game's previous score.
 
-**Run:**
-```
-./main
-```
+> ⚠️ Passwords are stored in plain text. This is a learning project; don't reuse real passwords.
 
-## Controls
+---
 
-### Pong
-- `W` / `S` - Player 1 paddle (left)
-- `UP` / `DOWN` arrow - Player 2 paddle (right)
-- First to 5 points wins!
-- `ESC` - Exit game
+## 🔭 Future Scope
 
-### Snake
-- Arrow keys - Move
-- `ESC` - Exit game
+- Abstract `Game` base class with `virtual int play() = 0` for runtime polymorphism
+- Generic `Board<T>` class template shared by grid games
+- Custom exception classes for login and file errors
+- Leaderboard using `map` / `priority_queue`
+- Password hashing and a cross-platform console layer
 
-### Flappy Bird
-- `SPACE` - Flap / go up
-- `ESC` - Exit game
+## 👥 Team
 
-### Tetris
-- `LEFT` / `RIGHT` arrow - Move piece
-- `DOWN` arrow - Drop faster
-- `SPACE` - Rotate piece
-- `ESC` - Exit game
+| Name | Roll No. |
+|---|---|
+| | |
 
-### Tic Tac Toe
-- Enter position `1-9` when prompted
-
-### All other games
-- Follow on-screen instructions
-
-## Notes
-
-- `auth.txt` stores user login data. Make sure it exists in the same folder as the executable.
-- Snake, Flappy Bird, Tetris and Pong use Windows Console API - they work best on Windows.
+*DS2005 Object Oriented Programming · Vishwakarma Institute of Technology, Pune · 2026-27*
