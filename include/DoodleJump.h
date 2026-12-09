@@ -1,4 +1,3 @@
-
 #ifndef DOODLEJUMP_H
 #define DOODLEJUMP_H
 

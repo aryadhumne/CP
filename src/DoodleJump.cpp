@@ -1,176 +1,202 @@
 
 #include "DoodleJump.h"
 #include <iostream>
-#include <conio.h>
-#include <windows.h>
+#include <string>
+#include <vector>
 #include <cstdlib>
 #include <ctime>
+#include <conio.h>
+#include <windows.h>
 
 using namespace std;
 
-const int WIDTH = 40;
-const int HEIGHT = 20;
-const int PLATFORM_COUNT = 10;
-
 int DoodleJump::play()
 {
-    srand((unsigned)time(0));
+    const int WIDTH = 40;
+    const int HEIGHT = 20;
 
-    int playerX = WIDTH / 2;
+    vector<pair<int, int> > platforms;
+
+    srand((unsigned int)time(NULL));
+
+    // Starting platforms
+    platforms.push_back(make_pair(5, 18));
+    platforms.push_back(make_pair(15, 14));
+    platforms.push_back(make_pair(25, 10));
+    platforms.push_back(make_pair(8, 6));
+    platforms.push_back(make_pair(20, 2));
+
+    double playerX = 20;
     double playerY = 16;
-    double velocity = -2.5;
+    double velocityY = -3.0;
 
-    double camera = 0;
+    int cameraY = 0;
     int score = 0;
-
-    int platformX[PLATFORM_COUNT];
-    double platformY[PLATFORM_COUNT];
-
-    // Generate platforms
-    for (int i = 0; i < PLATFORM_COUNT; i++)
-    {
-        platformX[i] = rand() % (WIDTH - 6);
-        platformY[i] = 18 - i * 3;
-    }
 
     HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
 
-    CONSOLE_CURSOR_INFO cursorInfo;
-    GetConsoleCursorInfo(console, &cursorInfo);
-    cursorInfo.bVisible = FALSE;
-    SetConsoleCursorInfo(console, &cursorInfo);
+    CONSOLE_CURSOR_INFO cursor;
+    GetConsoleCursorInfo(console, &cursor);
+    cursor.bVisible = FALSE;
+    SetConsoleCursorInfo(console, &cursor);
 
     while (true)
     {
-        double previousY = playerY;
-
-        // Keyboard controls
+        // Keyboard input
         if (_kbhit())
         {
             char key = _getch();
 
             if (key == 'a' || key == 'A')
-                playerX--;
+                playerX -= 2;
 
             if (key == 'd' || key == 'D')
-                playerX++;
+                playerX += 2;
 
             if (key == 'q' || key == 'Q')
-                return score;
+                break;
         }
 
-        // Keep player inside screen
-        if (playerX < 0)
-            playerX = 0;
+        // Keep player inside screen horizontally
+        if (playerX < 1)
+            playerX = WIDTH - 2;
 
-        if (playerX >= WIDTH)
-            playerX = WIDTH - 1;
+        if (playerX >= WIDTH - 1)
+            playerX = 1;
 
-        // Apply gravity
-        velocity += 0.15;
-        playerY += velocity;
+        double oldY = playerY;
 
-        // Platform collision while falling
-        if (velocity > 0)
+        // Apply gravity and move player
+        velocityY += 0.18;
+        playerY += velocityY;
+
+        // Check platform collision while falling
+        if (velocityY > 0)
         {
-            for (int i = 0; i < PLATFORM_COUNT; i++)
+            for (int i = 0; i < (int)platforms.size(); i++)
             {
-                if (previousY < platformY[i] &&
-                    playerY >= platformY[i] &&
-                    playerX >= platformX[i] &&
-                    playerX < platformX[i] + 6)
+                int platformX = platforms[i].first;
+                int platformY = platforms[i].second;
+
+                if (oldY + 1 <= platformY &&
+                    playerY + 1 >= platformY &&
+                    playerX >= platformX &&
+                    playerX < platformX + 6)
                 {
-                    velocity = -2.5;
+                    velocityY = -3.0;
+                    playerY = platformY - 1;
                     break;
                 }
             }
         }
 
         // Move camera upward as player climbs
-        if (playerY < camera + 7)
-        {
-            camera = playerY - 7;
-        }
-
-        // Generate new platforms above the screen
-        for (int i = 0; i < PLATFORM_COUNT; i++)
-        {
-            if (platformY[i] > camera + HEIGHT)
-            {
-                double highest = platformY[0];
-
-                for (int j = 1; j < PLATFORM_COUNT; j++)
-                {
-                    if (platformY[j] < highest)
-                        highest = platformY[j];
-                }
-
-                platformY[i] = highest - 3;
-                platformX[i] = rand() % (WIDTH - 6);
-            }
-        }
+        if (playerY < cameraY + 6)
+            cameraY = (int)playerY - 6;
 
         // Update score
-        int currentScore = (int)(-camera * 10);
+        int currentScore = 160 - (int)playerY * 10;
 
         if (currentScore > score)
             score = currentScore;
 
-        // Game over if player falls below screen
-        if (playerY - camera >= HEIGHT)
+        // Generate new platforms above the player
+        int minimumY = platforms[0].second;
+
+        for (int i = 1; i < (int)platforms.size(); i++)
+            if (platforms[i].second < minimumY)
+                minimumY = platforms[i].second;
+
+        while (minimumY > cameraY - 2)
+        {
+            int newY = minimumY - 4;
+            int newX = rand() % (WIDTH - 7) + 1;
+
+            platforms.push_back(make_pair(newX, newY));
+            minimumY = newY;
+        }
+
+        // Remove platforms far below the camera
+        for (int i = 0; i < (int)platforms.size(); )
+        {
+            if (platforms[i].second > cameraY + HEIGHT)
+                platforms.erase(platforms.begin() + i);
+            else
+                i++;
+        }
+
+        // Check game over
+        if (playerY > cameraY + HEIGHT - 1)
             break;
 
-        // Draw game
+        // Draw frame
+        char board[HEIGHT][WIDTH];
+
+        for (int y = 0; y < HEIGHT; y++)
+            for (int x = 0; x < WIDTH; x++)
+                board[y][x] = ' ';
+
+        // Draw side walls
+        for (int y = 0; y < HEIGHT; y++)
+        {
+            board[y][0] = '|';
+            board[y][WIDTH - 1] = '|';
+        }
+
+        // Draw platforms
+        for (int i = 0; i < (int)platforms.size(); i++)
+        {
+            int screenY = platforms[i].second - cameraY;
+            int platformX = platforms[i].first;
+
+            if (screenY >= 0 && screenY < HEIGHT)
+            {
+                for (int x = 0; x < 6; x++)
+                    board[screenY][platformX + x] = '=';
+            }
+        }
+
+        // Draw player
+        int screenPlayerY = (int)playerY - cameraY;
+        int screenPlayerX = (int)playerX;
+
+        if (screenPlayerY >= 0 && screenPlayerY < HEIGHT &&
+            screenPlayerX > 0 && screenPlayerX < WIDTH - 1)
+        {
+            board[screenPlayerY][screenPlayerX] = 'A';
+        }
+
+        string screen = "";
+
+        screen += "          DOODLE JUMP\n";
+        screen += "Score: " + to_string(score) + "\n";
+        screen += "Controls: A = Left | D = Right | Q = Quit\n";
+
+        for (int y = 0; y < HEIGHT; y++)
+        {
+            for (int x = 0; x < WIDTH; x++)
+                screen += board[y][x];
+
+            screen += '\n';
+        }
+
         COORD position = {0, 0};
         SetConsoleCursorPosition(console, position);
 
-        cout << "========== DOODLE JUMP ==========\n";
-        cout << "Score: " << score << "   Controls: A / D   Q: Quit\n";
-
-        for (int y = 0; y < HEIGHT - 2; y++)
-        {
-            for (int x = 0; x < WIDTH; x++)
-            {
-                bool printed = false;
-
-                // Draw player
-                if (x == playerX && y == (int)(playerY - camera))
-                {
-                    cout << "D";
-                    printed = true;
-                }
-
-                // Draw platforms
-                if (!printed)
-                {
-                    for (int i = 0; i < PLATFORM_COUNT; i++)
-                    {
-                        int screenY = (int)(platformY[i] - camera);
-
-                        if (y == screenY &&
-                            x >= platformX[i] &&
-                            x < platformX[i] + 6)
-                        {
-                            cout << "=";
-                            printed = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (!printed)
-                    cout << " ";
-            }
-
-            cout << "\n";
-        }
+        DWORD written;
+        WriteConsoleA(console, screen.c_str(),
+                      (DWORD)screen.size(), &written, NULL);
 
         Sleep(70);
     }
 
-    // Show final result
-    cout << "\nGAME OVER!\n";
-    cout << "Final Score: " << score << "\n";
+    cursor.bVisible = TRUE;
+    SetConsoleCursorInfo(console, &cursor);
+
+    system("cls");
+
+    cout << "\nDOODLE JUMP GAME OVER!\n";
+    cout << "Final Score: " << score << endl;
 
     return score;
 }

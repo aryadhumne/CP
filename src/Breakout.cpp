@@ -1,99 +1,45 @@
 
 #include "Breakout.h"
 #include <iostream>
+#include <string>
 #include <conio.h>
 #include <windows.h>
-#include <cstdlib>
-#include <ctime>
 
 using namespace std;
 
-const int WIDTH = 40;
-const int HEIGHT = 20;
-
 int Breakout::play()
 {
-    int paddleX = WIDTH / 2 - 3;
-
-    int ballX = WIDTH / 2;
-    int ballY = HEIGHT - 4;
-
-    int ballDX = 1;
-    int ballDY = -1;
-
-    int score = 0;
-    int lives = 3;
-    int bricksRemaining = 50;
+    const int WIDTH = 40;
+    const int HEIGHT = 20;
+    const int PADDLE_SIZE = 8;
 
     bool bricks[5][10];
 
-    // Initialize all bricks
-    for (int i = 0; i < 5; i++)
+    for (int r = 0; r < 5; r++)
+        for (int c = 0; c < 10; c++)
+            bricks[r][c] = true;
+
+    int paddleX = WIDTH / 2 - PADDLE_SIZE / 2;
+
+    int ballX = WIDTH / 2;
+    int ballY = HEIGHT - 5;
+
+    int dx = 1;
+    int dy = -1;
+
+    int score = 0;
+    int lives = 3;
+
+    HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
+
+    CONSOLE_CURSOR_INFO cursor;
+    GetConsoleCursorInfo(console, &cursor);
+    cursor.bVisible = FALSE;
+    SetConsoleCursorInfo(console, &cursor);
+
+    while (lives > 0)
     {
-        for (int j = 0; j < 10; j++)
-        {
-            bricks[i][j] = true;
-        }
-    }
-HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
-
-CONSOLE_CURSOR_INFO cursorInfo;
-GetConsoleCursorInfo(console, &cursorInfo);
-cursorInfo.bVisible = FALSE;
-SetConsoleCursorInfo(console, &cursorInfo);
-    while (lives > 0 && bricksRemaining > 0)
-    {
-        COORD position = {0, 0};
-        SetConsoleCursorPosition(console, position);
-
-        cout << "========== BREAKOUT ==========\n";
-        cout << "Score: " << score << "   Lives: " << lives << "\n\n";
-
-        // Draw game board
-        for (int y = 0; y < HEIGHT; y++)
-        {
-            for (int x = 0; x < WIDTH; x++)
-            {
-                bool printed = false;
-
-                // Draw bricks
-                if (y < 5 && x >= 5 && x < 35)
-                {
-                    int row = y;
-                    int col = (x - 5) / 3;
-
-                    if (col < 10 && bricks[row][col])
-                    {
-                        cout << "#";
-                        printed = true;
-                    }
-                }
-
-                // Draw ball
-                if (!printed && x == ballX && y == ballY)
-                {
-                    cout << "O";
-                    printed = true;
-                }
-
-                // Draw paddle
-                if (!printed && y == HEIGHT - 2 &&
-                    x >= paddleX && x < paddleX + 7)
-                {
-                    cout << "=";
-                    printed = true;
-                }
-
-                if (!printed)
-                    cout << " ";
-            }
-
-            cout << "\n";
-        }
-
-        cout << "\nControls: A = Left | D = Right | Q = Quit\n";
-
-        // Keyboard input
+        // Read keyboard input
         if (_kbhit())
         {
             char key = _getch();
@@ -105,74 +51,152 @@ SetConsoleCursorInfo(console, &cursorInfo);
                 paddleX++;
 
             if (key == 'q' || key == 'Q')
-                return score;
+                break;
         }
 
-        // Keep paddle inside the board
-        if (paddleX < 0)
-            paddleX = 0;
+        if (paddleX < 1)
+            paddleX = 1;
 
-        if (paddleX > WIDTH - 7)
-            paddleX = WIDTH - 7;
+        if (paddleX + PADDLE_SIZE >= WIDTH - 1)
+            paddleX = WIDTH - 1 - PADDLE_SIZE;
 
         // Move ball
-        ballX += ballDX;
-        ballY += ballDY;
+        ballX += dx;
+        ballY += dy;
 
-        // Wall collision
-        if (ballX <= 0 || ballX >= WIDTH - 1)
-            ballDX = -ballDX;
+        // Left and right wall collision
+        if (ballX <= 1 || ballX >= WIDTH - 2)
+            dx = -dx;
 
-        if (ballY <= 0)
-            ballDY = 1;
-
-        // Brick collision
-        if (ballY < 5 && ballX >= 5 && ballX < 35)
-        {
-            int row = ballY;
-            int col = (ballX - 5) / 3;
-
-            if (col < 10 && bricks[row][col])
-            {
-                bricks[row][col] = false;
-                ballDY = -ballDY;
-                score += 10;
-                bricksRemaining--;
-            }
-        }
+        // Top wall collision
+        if (ballY <= 1)
+            dy = 1;
 
         // Paddle collision
         if (ballY == HEIGHT - 3 &&
-            ballX >= paddleX && ballX < paddleX + 7)
+            ballX >= paddleX &&
+            ballX < paddleX + PADDLE_SIZE)
         {
-            ballDY = -1;
+            dy = -1;
+
+            if (ballX < paddleX + PADDLE_SIZE / 2)
+                dx = -1;
+            else
+                dx = 1;
         }
 
-        // Ball missed
+        // Brick collision
+        for (int r = 0; r < 5; r++)
+        {
+            for (int c = 0; c < 10; c++)
+            {
+                if (bricks[r][c] &&
+                    ballY == r + 3 &&
+                    ballX >= c * 4 + 1 &&
+                    ballX <= c * 4 + 3)
+                {
+                    bricks[r][c] = false;
+                    dy = -dy;
+                    score += 10;
+                }
+            }
+        }
+
+        // Ball falls below paddle
         if (ballY >= HEIGHT - 1)
         {
             lives--;
 
             ballX = WIDTH / 2;
-            ballY = HEIGHT - 4;
+            ballY = HEIGHT - 5;
 
-            ballDX = 1;
-            ballDY = -1;
+            dx = 1;
+            dy = -1;
         }
+
+        // Check whether all bricks are destroyed
+        bool remaining = false;
+
+        for (int r = 0; r < 5; r++)
+            for (int c = 0; c < 10; c++)
+                if (bricks[r][c])
+                    remaining = true;
+
+        if (!remaining)
+            break;
+
+        // Draw complete frame
+        string screen = "";
+
+        screen += "          BREAKOUT GAME\n";
+        screen += "Score: " + to_string(score);
+        screen += "   Lives: " + to_string(lives) + "\n";
+        screen += "Controls: A = Left | D = Right | Q = Quit\n";
+
+        char board[HEIGHT][WIDTH];
+
+        for (int y = 0; y < HEIGHT; y++)
+            for (int x = 0; x < WIDTH; x++)
+                board[y][x] = ' ';
+
+        // Walls
+        for (int x = 0; x < WIDTH; x++)
+        {
+            board[0][x] = '#';
+            board[HEIGHT - 1][x] = '#';
+        }
+
+        for (int y = 0; y < HEIGHT; y++)
+        {
+            board[y][0] = '#';
+            board[y][WIDTH - 1] = '#';
+        }
+
+        // Bricks
+        for (int r = 0; r < 5; r++)
+        {
+            for (int c = 0; c < 10; c++)
+            {
+                if (bricks[r][c])
+                {
+                    for (int k = 0; k < 3; k++)
+                        board[r + 3][c * 4 + 1 + k] = '=';
+                }
+            }
+        }
+
+        // Paddle
+        for (int x = 0; x < PADDLE_SIZE; x++)
+            board[HEIGHT - 3][paddleX + x] = '_';
+
+        // Ball
+        board[ballY][ballX] = 'O';
+
+        for (int y = 0; y < HEIGHT; y++)
+        {
+            for (int x = 0; x < WIDTH; x++)
+                screen += board[y][x];
+
+            screen += '\n';
+        }
+
+        COORD position = {0, 0};
+        SetConsoleCursorPosition(console, position);
+
+        DWORD written;
+        WriteConsoleA(console, screen.c_str(),
+                      (DWORD)screen.size(), &written, NULL);
 
         Sleep(100);
     }
 
-   if (bricksRemaining == 0)
-{
-    cout << "\nCongratulations! YOU WIN!\n";
-}
-else
-{
-    cout << "\nGame Over! Final Score: " << score << "\n";
-}
+    cursor.bVisible = TRUE;
+    SetConsoleCursorInfo(console, &cursor);
 
-cout << "Final Score: " << score << "\n";
+    system("cls");
 
-return score;
+    cout << "\nBREAKOUT GAME OVER!\n";
+    cout << "Final Score: " << score << endl;
+
+    return score;
 }

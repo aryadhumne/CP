@@ -6,6 +6,8 @@
 #include <ctime>
 #include <algorithm>
 using namespace std;
+constexpr int Tetris::MAX_ROWS;
+constexpr int Tetris::MAX_COLS;
 const char FILL = (char)219;
 
 Tetris::Tetris()

@@ -3,8 +3,8 @@
 
 class Breakout
 {
-    public:
+public:
     int play();
-
 };
+
 #endif
