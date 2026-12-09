@@ -1,3 +1,4 @@
+
 #include "pong.h"
 #include <iostream>
 #include <windows.h>
@@ -12,24 +13,22 @@ static void gotoXY(int x, int y)
     SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), pos);
 }
 
-static void printAt(int x, int y, const string &s)
-{
-    gotoXY(x, y);
-    cout << s;
-}
-
 Pong::Pong()
 {
     srand((unsigned)time(0));
-    width    = 60;
-    height   = 24;
-    paddleH  = 4;
-    maxScore = 5;
-    score1   = 0;
-    score2   = 0;
 
-    ballX  = width / 2;
-    ballY  = height / 2;
+    width = 60;
+    height = 24;
+
+    paddleH = 5;
+    maxScore = 5;
+
+    score1 = 0;
+    score2 = 0;
+
+    ballX = width / 2;
+    ballY = height / 2;
+
     ballDX = (rand() % 2 == 0) ? 1 : -1;
     ballDY = (rand() % 2 == 0) ? 1 : -1;
 
@@ -42,99 +41,147 @@ Pong::~Pong()
     cout << "\n Pong ended!\n";
 }
 
+// DRAW GAME SCREEN
 void Pong::draw()
 {
-    // Top & bottom border
-    gotoXY(0, 0);
-    for (int x = 0; x < width; x++) cout << '-';
-    gotoXY(0, height);
-    for (int x = 0; x < width; x++) cout << '-';
+    string board[24];
 
-    // Middle dotted line
-    for (int y = 1; y < height; y++)
-        printAt(width / 2, y, (y % 2 == 0) ? "|" : " ");
+    // Clear board
+    for (int y = 0; y < height; y++)
+        board[y] = string(width, ' ');
 
-    // Paddles
+    // Top and bottom borders
+    board[1] = string(width, '-');
+    board[height - 1] = string(width, '-');
+
+    // Center dotted line
+    for (int y = 2; y < height - 1; y += 2)
+        board[y][width / 2] = '|';
+
+    // Left paddle
     for (int i = 0; i < paddleH; i++)
-    {
-        printAt(1,         paddle1Y + i, "|");
-        printAt(width - 2, paddle2Y + i, "|");
-    }
+        board[paddle1Y + i][2] = '|';
+
+    // Right paddle
+    for (int i = 0; i < paddleH; i++)
+        board[paddle2Y + i][width - 3] = '|';
 
     // Ball
-    printAt(ballX, ballY, "O");
+    board[ballY][ballX] = 'O';
 
-    // Score
-    printAt(width / 2 - 8, 0, " P1: " + to_string(score1) +
-            "   P2: " + to_string(score2) + " ");
+    // Scoreboard at top
+    string scoreText =
+        "P1: " + to_string(score1) +
+        "       P2: " + to_string(score2);
 
-    // Controls hint
-    printAt(0, height + 1,
-        " P1: W/S  |  P2: UP/DOWN  |  ESC: quit  |  First to " +
-        to_string(maxScore) + " wins!  ");
+    int scorePosition = (width - (int)scoreText.length()) / 2;
+
+    for (int i = 0; i < (int)scoreText.length(); i++)
+        board[0][scorePosition + i] = scoreText[i];
+
+    // Print complete game screen
+    gotoXY(0, 0);
+
+    for (int y = 0; y < height; y++)
+        cout << board[y] << '\n';
+
+    cout << "\n P1: W / S     P2: UP / DOWN     ESC: QUIT";
+    cout << "\n First player to " << maxScore << " points wins!";
+
+    cout.flush();
 }
 
+// MOVE BALL
 void Pong::moveBall()
 {
-    // Erase old ball
-    printAt(ballX, ballY, " ");
-
     ballX += ballDX;
     ballY += ballDY;
 
-    // Top / bottom bounce
-    if (ballY <= 1)       { ballY = 1;        ballDY = 1;  }
-    if (ballY >= height - 1) { ballY = height - 1; ballDY = -1; }
+    // Bounce from top and bottom
+    if (ballY <= 2)
+    {
+        ballY = 2;
+        ballDY = 1;
+    }
+
+    if (ballY >= height - 2)
+    {
+        ballY = height - 2;
+        ballDY = -1;
+    }
 }
 
+// CHECK PADDLE COLLISION
 bool Pong::checkPaddleHit()
 {
-    // Left paddle (player 1) at x=2
-    if (ballX == 2 && ballY >= paddle1Y && ballY < paddle1Y + paddleH)
+    // LEFT PADDLE COLLISION
+    if (ballDX < 0 && ballX == 3 &&
+        ballY >= paddle1Y &&
+        ballY < paddle1Y + paddleH)
     {
         ballDX = 1;
-        // Add slight angle based on where ball hits paddle
+
         int rel = ballY - paddle1Y;
-        if (rel == 0 || rel == paddleH - 1) ballDY = (ballDY > 0) ? 1 : -1;
+
+        if (rel < 2)
+            ballDY = -1;
+        else if (rel >= paddleH - 2)
+            ballDY = 1;
+
         return true;
     }
 
-    // Right paddle (player 2) at x=width-3
-    if (ballX == width - 3 && ballY >= paddle2Y && ballY < paddle2Y + paddleH)
+    // RIGHT PADDLE COLLISION
+    if (ballDX > 0 && ballX == width - 4 &&
+        ballY >= paddle2Y &&
+        ballY < paddle2Y + paddleH)
     {
         ballDX = -1;
+
         int rel = ballY - paddle2Y;
-        if (rel == 0 || rel == paddleH - 1) ballDY = (ballDY > 0) ? 1 : -1;
+
+        if (rel < 2)
+            ballDY = -1;
+        else if (rel >= paddleH - 2)
+            ballDY = 1;
+
         return true;
     }
 
-    // Ball missed left paddle — P2 scores
-    if (ballX <= 0)
+    // PLAYER 2 SCORES
+    if (ballX <= 1)
     {
         score2++;
-        ballX  = width / 2;
-        ballY  = height / 2;
+
+        ballX = width / 2;
+        ballY = height / 2;
+
         ballDX = -1;
         ballDY = (rand() % 2 == 0) ? 1 : -1;
-        Sleep(600);
+
+        Sleep(500);
         return false;
     }
 
-    // Ball missed right paddle — P1 scores
-    if (ballX >= width - 1)
+    // PLAYER 1 SCORES
+    if (ballX >= width - 2)
     {
         score1++;
-        ballX  = width / 2;
-        ballY  = height / 2;
+
+        ballX = width / 2;
+        ballY = height / 2;
+
         ballDX = 1;
         ballDY = (rand() % 2 == 0) ? 1 : -1;
-        Sleep(600);
+
+        Sleep(500);
         return false;
     }
 
     return true;
 }
 
+// MAIN GAME FUNCTION
 int Pong::play()
 {
     HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -142,46 +189,81 @@ int Pong::play()
     // Hide cursor
     CONSOLE_CURSOR_INFO cursor;
     GetConsoleCursorInfo(hOut, &cursor);
+
     cursor.bVisible = FALSE;
     SetConsoleCursorInfo(hOut, &cursor);
 
     system("cls");
 
+    // MAIN GAME LOOP
     while (score1 < maxScore && score2 < maxScore)
     {
+        // EXIT GAME
         if (GetAsyncKeyState(VK_ESCAPE) & 0x8000)
             break;
 
-        // Player 1 controls: W / S
-        if ((GetAsyncKeyState('W') & 0x8000) && paddle1Y > 1)
+        // PLAYER 1 CONTROLS
+        if ((GetAsyncKeyState('W') & 0x8000) &&
+            paddle1Y > 2)
+        {
             paddle1Y--;
-        if ((GetAsyncKeyState('S') & 0x8000) && paddle1Y + paddleH < height)
+        }
+
+        if ((GetAsyncKeyState('S') & 0x8000) &&
+            paddle1Y + paddleH < height - 1)
+        {
             paddle1Y++;
+        }
 
-        // Player 2 controls: UP / DOWN arrow
-        if ((GetAsyncKeyState(VK_UP)   & 0x8000) && paddle2Y > 1)
+        // PLAYER 2 CONTROLS
+        if ((GetAsyncKeyState(VK_UP) & 0x8000) &&
+            paddle2Y > 2)
+        {
             paddle2Y--;
-        if ((GetAsyncKeyState(VK_DOWN) & 0x8000) && paddle2Y + paddleH < height)
-            paddle2Y++;
+        }
 
+        if ((GetAsyncKeyState(VK_DOWN) & 0x8000) &&
+            paddle2Y + paddleH < height - 1)
+        {
+            paddle2Y++;
+        }
+
+        // MOVE BALL
         moveBall();
+
+        // CHECK COLLISION
         checkPaddleHit();
+
+        // DRAW UPDATED SCREEN
         draw();
 
-        Sleep(60);
+        Sleep(65);
     }
 
-    // Restore cursor
+    // RESTORE CURSOR
     cursor.bVisible = TRUE;
     SetConsoleCursorInfo(hOut, &cursor);
 
     system("cls");
-    if (score1 >= maxScore)
-        cout << "\n *** PLAYER 1 WINS! *** Score: " << score1 << " - " << score2 << "\n";
-    else if (score2 >= maxScore)
-        cout << "\n *** PLAYER 2 WINS! *** Score: " << score1 << " - " << score2 << "\n";
-    else
-        cout << "\n Game exited. Score: " << score1 << " - " << score2 << "\n";
 
-    return score1; // return player 1 score
+    // WINNER SCREEN
+    cout << "\n\n";
+    cout << "       =============================\n";
+
+    if (score1 >= maxScore)
+        cout << "          PLAYER 1 WINS!\n";
+    else if (score2 >= maxScore)
+        cout << "          PLAYER 2 WINS!\n";
+    else
+        cout << "          GAME EXITED!\n";
+
+    cout << "       =============================\n";
+
+    cout << "\n          FINAL SCORE\n";
+    cout << "          PLAYER 1: " << score1 << "\n";
+    cout << "          PLAYER 2: " << score2 << "\n";
+
+    cout << "\n";
+
+    return score1;
 }

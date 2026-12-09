@@ -1,2 +1,3 @@
 Dnyana|2557|4,Rock Paper Scissors:2,Hangman:1,Card Guessing:0,Flappy Bird:20
-aryad|1234|Snake:0
+aryad|1234|Snake:0,Pong:5
+arya|1234|Snake:0,Pong:5,Breakout:250,Space Invaders:0,Doodle Jump:380,Tic Tac Toe:0,Rock Paper Scissors:0,Hangman:0,Card Guessing:0,Scramble:0,Tetris:0,Flappy Bird:11
